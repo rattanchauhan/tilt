@@ -23,7 +23,7 @@
     background-color: $color-gray-30;
     text-align: right;
     padding-right: $spacing-unit;
-    border-top: 1px solid rgba($color-gray-50, $translucent);
+    border-top: 1px solid unquote("rgba(var(--color-gray50-rgb), #{$translucent})");
     border-bottom: 1px solid $color-blue-dark;
     
     &.is-sticky {

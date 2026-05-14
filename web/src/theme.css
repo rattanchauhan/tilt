@@ -1,0 +1,65 @@
+/* Tilt theme: CSS custom properties for dark (default) and light mode.
+ * Each variable name maps 1:1 to the Color enum keys in style-helpers.ts. */
+
+:root,
+.theme-dark {
+  --color-green: #20ba31;
+  --color-green-light: #70d37b;
+  --color-blue: #03c7d3;
+  --color-blue-light: #5edbe3;
+  --color-blue-dark: #007d82;
+  --color-red: #f6685c;
+  --color-red-light: #f7aaa4;
+  --color-yellow: #fcb41e;
+  --color-yellow-light: #fdcf6f;
+  --color-purple: #6378ba;
+  --color-white: #ffffff;
+  --color-off-white: #eef1f1;
+  --color-gray70: #ccdade;
+  --color-gray60: #7095a0;
+  --color-gray50: #586e75;
+  --color-gray40: #2d4d55;
+  --color-gray30: #073642;
+  --color-gray20: #002b36;
+  --color-gray10: #001b20;
+  --color-black: #000000;
+  --color-gray-lightest: #93a1a1;
+  --color-gray-darker: #00242d;
+  --color-text: #073642;
+
+  /* RGB components for rgba() usage — same order as hex above */
+  --color-gray30-rgb: 7, 54, 66;
+  --color-gray50-rgb: 88, 110, 117;
+  --color-gray10-rgb: 0, 27, 32;
+  --color-gray20-rgb: 0, 43, 54;
+  --color-gray60-rgb: 112, 149, 160;
+  --color-gray-lightest-rgb: 147, 161, 161;
+  --color-white-rgb: 255, 255, 255;
+  --color-black-rgb: 0, 0, 0;
+}
+
+.theme-light {
+  --color-white: #002b36;
+  --color-off-white: #073642;
+  --color-gray70: #495057;
+  --color-gray60: #586e75;
+  --color-gray50: #839496;
+  --color-gray40: #e0e0e0;
+  --color-gray30: #f0f0f0;
+  --color-gray20: #ffffff;
+  --color-gray10: #f5f5f5;
+  --color-black: #ffffff;
+  --color-gray-lightest: #495057;
+  --color-gray-darker: #d0d0d0;
+  --color-text: #073642;
+
+  /* Light mode RGB components */
+  --color-gray30-rgb: 240, 240, 240;
+  --color-gray50-rgb: 131, 148, 150;
+  --color-gray10-rgb: 245, 245, 245;
+  --color-gray20-rgb: 255, 255, 255;
+  --color-gray60-rgb: 88, 110, 117;
+  --color-gray-lightest-rgb: 73, 80, 87;
+  --color-white-rgb: 0, 43, 54;
+  --color-black-rgb: 255, 255, 255;
+}

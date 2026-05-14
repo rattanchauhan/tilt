@@ -10,6 +10,7 @@ import { useFeatures } from "./feature"
 import HelpDialog from "./HelpDialog"
 import { isTargetEditable } from "./shortcut"
 import { SnapshotAction } from "./snapshot"
+import { ThemeButton, useTheme } from "./ThemeContext"
 import {
   AnimDuration,
   Color,
@@ -181,6 +182,17 @@ enum NavDialog {
   Update = "update",
 }
 
+export function ThemeToggleButton() {
+  const { theme, toggleTheme } = useTheme()
+  return (
+    <MenuButtonLabeled label={theme === "dark" ? "Light" : "Dark"}>
+      <MenuButton onClick={toggleTheme} aria-label="Toggle theme" role="menuitem">
+        {theme === "dark" ? "\u2600" : "\u263E"}
+      </MenuButton>
+    </MenuButtonLabeled>
+  )
+}
+
 export function GlobalNav(props: GlobalNavProps) {
   const helpButton = useRef<HTMLButtonElement | null>(null)
   const accountButton = useRef<HTMLButtonElement | null>(null)
@@ -254,6 +266,7 @@ export function GlobalNav(props: GlobalNavProps) {
 
   return (
     <GlobalNavRoot role="menu" aria-label="Tilt session menu">
+      <ThemeToggleButton />
       {clusterStatusButton}
 
       <MenuButtonLabeled label={versionButtonLabel}>

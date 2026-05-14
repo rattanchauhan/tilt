@@ -36,6 +36,7 @@ import {
 } from "./types"
 import type { Snapshot, View } from "./webview"
 import type { ObjectMeta } from "./types"
+import { ThemeProvider } from "./ThemeContext"
 
 export type HudProps = {
   interfaceVersion: InterfaceVersion
@@ -195,6 +196,7 @@ export default class HUD extends Component<HudProps, HudState> {
     let validateResource = (name: string) =>
       resources.some((res) => res.metadata?.name === name)
     return (
+      <ThemeProvider>
       <tiltfileKeyContext.Provider value={tiltfileKey}>
         <StarredResourcesContextProvider>
           <ReactOutlineManager>
@@ -215,6 +217,7 @@ export default class HUD extends Component<HudProps, HudState> {
           </ReactOutlineManager>
         </StarredResourcesContextProvider>
       </tiltfileKeyContext.Provider>
+      </ThemeProvider>
     )
   }
 

@@ -2,33 +2,33 @@ import { keyframes } from "styled-components"
 
 export enum Color {
   // Brand Colors
-  green = "#20ba31",
-  greenLight = "#70d37b",
-  blue = "#03c7d3",
-  blueLight = "#5edbe3",
-  blueDark = "#007d82",
-  red = "#f6685c",
-  redLight = "#f7aaa4",
-  yellow = "#fcb41e",
-  yellowLight = "#fdcf6f",
-  purple = "#6378ba",
-  white = "#ffffff",
+  green = "var(--color-green)",
+  greenLight = "var(--color-green-light)",
+  blue = "var(--color-blue)",
+  blueLight = "var(--color-blue-light)",
+  blueDark = "var(--color-blue-dark)",
+  red = "var(--color-red)",
+  redLight = "var(--color-red-light)",
+  yellow = "var(--color-yellow)",
+  yellowLight = "var(--color-yellow-light)",
+  purple = "var(--color-purple)",
+  white = "var(--color-white)",
 
-  offWhite = "#eef1f1",
-  gray70 = "#CCDADE",
-  gray60 = "#7095A0",
-  gray50 = "#586e75", // Solarized base01
-  gray40 = "#2D4D55",
-  gray30 = "#073642", // Solarized base02
-  gray20 = "#002b36", // Solarized base03 (darkest bg tone)
-  gray10 = "#001b20", // Brand
-  black = "#000000",
+  offWhite = "var(--color-off-white)",
+  gray70 = "var(--color-gray70)",
+  gray60 = "var(--color-gray60)",
+  gray50 = "var(--color-gray50)",
+  gray40 = "var(--color-gray40)",
+  gray30 = "var(--color-gray30)",
+  gray20 = "var(--color-gray20)",
+  gray10 = "var(--color-gray10)",
+  black = "var(--color-black)",
 
   // Legacy gray scale
-  grayLightest = "#93a1a1", // Solarized base1 (darkest content tone)
-  grayDarker = "#00242d",
+  grayLightest = "var(--color-gray-lightest)",
+  grayDarker = "var(--color-gray-darker)",
 
-  text = "#073642",
+  text = "var(--color-text)",
 }
 
 export enum ColorAlpha {
@@ -37,10 +37,16 @@ export enum ColorAlpha {
   almostOpaque = 0.7,
 }
 
-export function ColorRGBA(hex: string, alpha: number) {
-  let r = parseInt(hex.slice(1, 3), 16),
-    g = parseInt(hex.slice(3, 5), 16),
-    b = parseInt(hex.slice(5, 7), 16)
+export function ColorRGBA(colorValue: string, alpha: number) {
+  if (colorValue.startsWith("var(--")) {
+    // CSS custom property — extract the name and use the -rgb variant
+    const varName = colorValue.slice(4, -1) // e.g. "--color-gray-30"
+    return `rgba(var(${varName}-rgb), ${alpha})`
+  }
+  // Legacy hex string parsing
+  let r = parseInt(colorValue.slice(1, 3), 16),
+    g = parseInt(colorValue.slice(3, 5), 16),
+    b = parseInt(colorValue.slice(5, 7), 16)
 
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }

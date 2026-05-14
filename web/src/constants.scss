@@ -7,21 +7,21 @@ $font-size-small: 16px;
 $font-size-smallest: 13px;
 $font-size-icon: 24px;
 
-// COLORS
-// Monochrome
-$color-white: #ffffff;
-$color-off-white: #eef1f1;
-$color-black: #000000;
-$color-gray-50: #586e75; // Solarized base01
-$color-gray-30: #073642; // Solarized base02
-$color-gray-20: #002b36; // Solarized base03 (darkest bg tone)
-$color-gray-10: #001b20; // Brand
+// COLORS — use CSS custom properties for runtime theming
+// SCSS variables reference the CSS vars, so they respond to light/dark mode.
+$color-white: var(--color-white);
+$color-off-white: var(--color-off-white);
+$color-black: var(--color-black);
+$color-gray-50: var(--color-gray50);
+$color-gray-30: var(--color-gray30);
+$color-gray-20: var(--color-gray20);
+$color-gray-10: var(--color-gray10);
 
 // Legacy grayscale
-$color-gray-darker: #00242d;
-$color-gray-lightest: #93a1a1; // Solarized base1 (darkest content tone)
+$color-gray-darker: var(--color-gray-darker);
+$color-gray-lightest: var(--color-gray-lightest);
 
-// Brand Colors
+// Brand Colors (static, same in both themes)
 $color-green: #20ba31;
 $color-green-light: #70d37b;
 $color-blue: #03c7d3;
