@@ -1,10 +1,4 @@
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-} from "@material-ui/core"
 import React, {
-  ChangeEvent,
   MouseEvent,
   MutableRefObject,
   useEffect,
@@ -15,13 +9,10 @@ import React, {
 import {
   HeaderGroup,
   Row,
-  SortingRule,
   TableHeaderProps,
   TableOptions,
-  TableState,
   usePagination,
   useSortBy,
-  UseSortByState,
   useTable,
 } from "react-table"
 import styled from "styled-components"
@@ -31,15 +22,9 @@ import {
   DEFAULT_RESOURCE_LIST_LIMIT,
   RESOURCE_LIST_MULTIPLIER,
 } from "./constants"
-import Features, { Flag, useFeatures } from "./feature"
+import Features, { useFeatures } from "./feature"
 import { Hold } from "./Hold"
-import {
-  getResourceLabels,
-  GroupByLabelView,
-  orderLabels,
-  TILTFILE_LABEL,
-  UNLABELED_LABEL,
-} from "./labels"
+import { getResourceLabels } from "./labels"
 import { LogAlertIndex, useLogAlertIndex } from "./LogStore"
 import {
   COLUMNS,
@@ -49,22 +34,12 @@ import {
 } from "./OverviewTableColumns"
 import { OverviewTableKeyboardShortcuts } from "./OverviewTableKeyboardShortcuts"
 import {
-  AccordionDetailsStyleResetMixin,
-  AccordionStyleResetMixin,
-  AccordionSummaryStyleResetMixin,
-  ResourceGroupsInfoTip,
-  ResourceGroupSummaryIcon,
-  ResourceGroupSummaryMixin,
-} from "./ResourceGroups"
-import { useResourceGroups } from "./ResourceGroupsContext"
-import {
   ResourceListOptions,
   useResourceListOptions,
 } from "./ResourceListOptionsContext"
 import { matchesResourceName } from "./ResourceNameFilter"
 import { useResourceSelection } from "./ResourceSelectionContext"
 import { resourceIsDisabled, resourceTargetType } from "./ResourceStatus"
-import { TableGroupStatusSummary } from "./ResourceStatusSummary"
 import { ShowMoreButton } from "./ShowMoreButton"
 import { buildStatus, runtimeStatus } from "./status"
 import { Color, Font, FontSize, SizeUnit } from "./style-helpers"
@@ -89,20 +64,12 @@ type TableWrapperProps = {
   buttons?: UIButton[]
 }
 
-type TableGroupProps = {
-  label: string
-  setGlobalSortBy: (id: string) => void
-  focused: string
-} & TableOptions<RowValues>
-
 type TableProps = {
-  setGlobalSortBy?: (id: string) => void
   focused: string
 } & TableOptions<RowValues>
 
 type ResourceTableHeadRowProps = {
   headerGroup: HeaderGroup<RowValues>
-  setGlobalSortBy?: (id: string) => void
 } & TableHeaderProps
 
 // Resource name filter styles
@@ -243,44 +210,6 @@ export const ResourceTableHeaderSortTriangle = styled.div`
   }
 `
 
-// Table Group styles
-export const OverviewGroup = styled(Accordion)`
-  ${AccordionStyleResetMixin}
-  color: ${Color.gray50};
-  border: 1px ${Color.gray40} solid;
-  background-color: ${Color.gray20};
-
-  &.MuiAccordion-root,
-  &.MuiAccordion-root.Mui-expanded {
-    margin-top: ${SizeUnit(1 / 2)};
-  }
-
-  &.Mui-expanded {
-    box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.25);
-    border-radius: 0px 0px 8px 8px;
-  }
-`
-
-export const OverviewGroupSummary = styled(AccordionSummary)`
-  ${AccordionSummaryStyleResetMixin}
-  ${ResourceGroupSummaryMixin}
-  background-color: ${Color.gray10};
-
-  .MuiAccordionSummary-content {
-    font-size: ${FontSize.default};
-  }
-`
-
-export const OverviewGroupName = styled.span`
-  padding: 0 ${SizeUnit(1 / 3)};
-`
-
-export const OverviewGroupDetails = styled(AccordionDetails)`
-  ${AccordionDetailsStyleResetMixin}
-`
-
-const GROUP_INFO_TOOLTIP_ID = "table-groups-info"
-
 export function TableResourceResultCount(props: { resources?: UIResource[] }) {
   const { options } = useResourceListOptions()
 
@@ -308,46 +237,6 @@ export function TableNoMatchesFound(props: { resources?: UIResource[] }) {
   }
 
   return null
-}
-
-const FIRST_SORT_STATE = false
-const SECOND_SORT_STATE = true
-
-// This helper function manually implements the toggle sorting
-// logic used by react-table, so we can keep the sorting state
-// globally and sort multiple tables by the same column.
-//    Click once to sort by ascending values
-//    Click twice to sort by descending values
-//    Click thrice to remove sort
-// Note: this does NOT support sorting by multiple columns.
-function calculateNextSort(
-  id: string,
-  sortByState: SortingRule<RowValues>[] | undefined
-): SortingRule<RowValues>[] {
-  if (!sortByState || sortByState.length === 0) {
-    return [{ id, desc: FIRST_SORT_STATE }]
-  }
-
-  // If the current sort is the same column as next sort,
-  // determine its next value
-  const [currentSort] = sortByState
-  if (currentSort.id === id) {
-    const { desc } = currentSort
-
-    if (desc === undefined) {
-      return [{ id, desc: FIRST_SORT_STATE }]
-    }
-
-    if (desc === FIRST_SORT_STATE) {
-      return [{ id, desc: SECOND_SORT_STATE }]
-    }
-
-    if (desc === SECOND_SORT_STATE) {
-      return []
-    }
-  }
-
-  return [{ id, desc: FIRST_SORT_STATE }]
 }
 
 function applyOptionsToResources(
@@ -433,6 +322,7 @@ function uiResourceToCell(
     mode: res.triggerMode ?? TriggerMode.TriggerModeAuto,
     buttons: buttons,
     selectable,
+    labels: getResourceLabels(r),
   }
 }
 
@@ -486,47 +376,8 @@ function enabledRowsFirst(rows: RowValues[]): RowValues[] {
   return result
 }
 
-export function labeledResourcesToTableCells(
-  resources: UIResource[] | undefined,
-  buttons: UIButton[] | undefined,
-  logAlertIndex: LogAlertIndex
-): GroupByLabelView<RowValues> {
-  const labelsToResources: { [key: string]: RowValues[] } = {}
-  const unlabeled: RowValues[] = []
-  const tiltfile: RowValues[] = []
-
-  if (resources === undefined) {
-    return { labels: [], labelsToResources, tiltfile, unlabeled }
-  }
-
-  resources.forEach((r) => {
-    const labels = getResourceLabels(r)
-    const isTiltfile = r.metadata?.name === ResourceName.tiltfile
-    const tableCell = uiResourceToCell(r, buttons, logAlertIndex)
-    if (labels.length) {
-      labels.forEach((label) => {
-        if (!labelsToResources.hasOwnProperty(label)) {
-          labelsToResources[label] = []
-        }
-
-        labelsToResources[label].push(tableCell)
-      })
-    } else if (isTiltfile) {
-      tiltfile.push(tableCell)
-    } else {
-      unlabeled.push(tableCell)
-    }
-  })
-
-  // Labels are always displayed in sorted order
-  const labels = orderLabels(Object.keys(labelsToResources))
-
-  return { labels, labelsToResources, tiltfile, unlabeled }
-}
-
 export function ResourceTableHeadRow({
   headerGroup,
-  setGlobalSortBy,
 }: ResourceTableHeadRowProps) {
   const calculateToggleProps = (column: HeaderGroup<RowValues>) => {
     // If a column header is JSX, fall back on using its id as a descriptive title
@@ -541,12 +392,6 @@ export function ResourceTableHeadRow({
     // See https://react-table.tanstack.com/docs/api/useSortBy#column-properties
     const toggleProps: { [key: string]: any } = {
       title: column.canSort ? `Sort by ${columnHeader}` : columnHeader,
-    }
-
-    if (setGlobalSortBy && column.canSort) {
-      // The sort state is global whenever there are multiple tables, so
-      // pass a click handler to the sort toggle that changes the global state
-      toggleProps.onClick = () => setGlobalSortBy(column.id)
     }
 
     return toggleProps
@@ -695,7 +540,6 @@ export function Table(props: TableProps) {
           <ResourceTableHeadRow
             {...headerGroup.getHeaderGroupProps()}
             headerGroup={headerGroup}
-            setGlobalSortBy={props.setGlobalSortBy}
           />
         ))}
       </ResourceTableHead>
@@ -718,113 +562,6 @@ export function Table(props: TableProps) {
         />
       </tbody>
     </ResourceTable>
-  )
-}
-
-function TableGroup(props: TableGroupProps) {
-  const { label, ...tableProps } = props
-
-  if (tableProps.data.length === 0) {
-    return null
-  }
-
-  const formattedLabel = label === UNLABELED_LABEL ? <em>{label}</em> : label
-  const labelNameId = `tableOverview-${label}`
-
-  const { getGroup, toggleGroupExpanded } = useResourceGroups()
-  const { expanded } = getGroup(label)
-  const handleChange = (_e: ChangeEvent<{}>) => toggleGroupExpanded(label)
-
-  return (
-    <OverviewGroup expanded={expanded} onChange={handleChange}>
-      <OverviewGroupSummary id={labelNameId}>
-        <ResourceGroupSummaryIcon role="presentation" />
-        <OverviewGroupName>{formattedLabel}</OverviewGroupName>
-        <TableGroupStatusSummary
-          labelText={`Status summary for ${label} group`}
-          resources={tableProps.data}
-        />
-      </OverviewGroupSummary>
-      <OverviewGroupDetails>
-        <Table {...tableProps} />
-      </OverviewGroupDetails>
-    </OverviewGroup>
-  )
-}
-
-export function TableGroupedByLabels({
-  resources,
-  buttons,
-}: TableWrapperProps) {
-  const features = useFeatures()
-  const logAlertIndex = useLogAlertIndex()
-  const data = useMemo(
-    () => labeledResourcesToTableCells(resources, buttons, logAlertIndex),
-    [resources, buttons]
-  )
-
-  const totalOrder = useMemo(() => {
-    let totalOrder = []
-    data.labels.forEach((label) =>
-      totalOrder.push(...enabledRowsFirst(data.labelsToResources[label]))
-    )
-    totalOrder.push(...enabledRowsFirst(data.unlabeled))
-    totalOrder.push(...enabledRowsFirst(data.tiltfile))
-    return totalOrder
-  }, [data])
-  let [focused, setFocused] = useState("")
-
-  // Global table settings are currently used to sort multiple
-  // tables by the same column
-  // See: https://react-table.tanstack.com/docs/faq#how-can-i-manually-control-the-table-state
-  const [globalTableSettings, setGlobalTableSettings] =
-    useState<UseSortByState<RowValues>>()
-
-  const useControlledState = (state: TableState<RowValues>) =>
-    useMemo(() => {
-      return { ...state, ...globalTableSettings }
-    }, [state, globalTableSettings])
-
-  const setGlobalSortBy = (columnId: string) => {
-    const sortBy = calculateNextSort(columnId, globalTableSettings?.sortBy)
-    setGlobalTableSettings({ sortBy })
-  }
-
-  return (
-    <>
-      {data.labels.map((label) => (
-        <TableGroup
-          key={label}
-          label={label}
-          data={data.labelsToResources[label]}
-          columns={COLUMNS}
-          useControlledState={useControlledState}
-          setGlobalSortBy={setGlobalSortBy}
-          focused={focused}
-        />
-      ))}
-      <TableGroup
-        label={UNLABELED_LABEL}
-        data={data.unlabeled}
-        columns={COLUMNS}
-        useControlledState={useControlledState}
-        setGlobalSortBy={setGlobalSortBy}
-        focused={focused}
-      />
-      <TableGroup
-        label={TILTFILE_LABEL}
-        data={data.tiltfile}
-        columns={COLUMNS}
-        useControlledState={useControlledState}
-        setGlobalSortBy={setGlobalSortBy}
-        focused={focused}
-      />
-      <OverviewTableKeyboardShortcuts
-        focused={focused}
-        setFocused={setFocused}
-        rows={totalOrder}
-      />
-    </>
   )
 }
 
@@ -858,13 +595,7 @@ export function TableWithoutGroups({ resources, buttons }: TableWrapperProps) {
 
 function OverviewTableContent(props: OverviewTableProps) {
   const features = useFeatures()
-  const labelsEnabled = features.isEnabled(Flag.Labels)
-  const resourcesHaveLabels =
-    props.view.uiResources?.some((r) => getResourceLabels(r).length > 0) ||
-    false
-
   const { options } = useResourceListOptions()
-  const resourceFilterApplied = options.resourceNameFilter.length > 0
 
   // Apply any display filters or options to resources, plus sort for initial view
   const resourcesToDisplay = applyOptionsToResources(
@@ -873,39 +604,16 @@ function OverviewTableContent(props: OverviewTableProps) {
     features
   )
 
-  // Table groups are displayed when feature is enabled, resources have labels,
-  // and no resource name filter is applied
-  const displayResourceGroups =
-    labelsEnabled && resourcesHaveLabels && !resourceFilterApplied
-
-  if (displayResourceGroups) {
-    return (
-      <TableGroupedByLabels
+  return (
+    <>
+      <TableResourceResultCount resources={resourcesToDisplay} />
+      <TableNoMatchesFound resources={resourcesToDisplay} />
+      <TableWithoutGroups
         resources={resourcesToDisplay}
         buttons={props.view.uiButtons}
       />
-    )
-  } else {
-    // The label group tip is only displayed if labels are enabled but not used
-    const displayLabelGroupsTip = labelsEnabled && !resourcesHaveLabels
-
-    return (
-      <>
-        {displayLabelGroupsTip && (
-          <ResourceGroupsInfoTip idForIcon={GROUP_INFO_TOOLTIP_ID} />
-        )}
-        <TableResourceResultCount resources={resourcesToDisplay} />
-        <TableNoMatchesFound resources={resourcesToDisplay} />
-        <TableWithoutGroups
-          aria-describedby={
-            displayLabelGroupsTip ? GROUP_INFO_TOOLTIP_ID : undefined
-          }
-          resources={resourcesToDisplay}
-          buttons={props.view.uiButtons}
-        />
-      </>
-    )
-  }
+    </>
+  )
 }
 
 export default function OverviewTable(props: OverviewTableProps) {

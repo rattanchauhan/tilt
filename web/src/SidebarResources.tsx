@@ -1,36 +1,14 @@
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-} from "@material-ui/core"
-import React, { ChangeEvent, useCallback, useState } from "react"
+import React, { useCallback, useState } from "react"
 import { Link } from "react-router-dom"
 import styled from "styled-components"
 import {
   DEFAULT_RESOURCE_LIST_LIMIT,
   RESOURCE_LIST_MULTIPLIER,
 } from "./constants"
-import { FeaturesContext, Flag, useFeatures } from "./feature"
-import {
-  GroupByLabelView,
-  orderLabels,
-  TILTFILE_LABEL,
-  UNLABELED_LABEL,
-} from "./labels"
 import { OverviewSidebarOptions } from "./OverviewSidebarOptions"
 import PathBuilder from "./PathBuilder"
-import {
-  AccordionDetailsStyleResetMixin,
-  AccordionStyleResetMixin,
-  AccordionSummaryStyleResetMixin,
-  ResourceGroupsInfoTip,
-  ResourceGroupSummaryIcon,
-  ResourceGroupSummaryMixin,
-} from "./ResourceGroups"
-import { useResourceGroups } from "./ResourceGroupsContext"
 import { ResourceListOptions } from "./ResourceListOptionsContext"
 import { matchesResourceName } from "./ResourceNameFilter"
-import { SidebarGroupStatusSummary } from "./ResourceStatusSummary"
 import { ShowMoreButton } from "./ShowMoreButton"
 import SidebarItem from "./SidebarItem"
 import SidebarItemView, {
@@ -51,13 +29,8 @@ export type SidebarProps = {
   resourceListOptions: ResourceListOptions
 }
 
-type SidebarGroupedByProps = SidebarProps & {
-  onStartBuild: () => void
-}
-
 type SidebarSectionProps = {
   sectionName?: string
-  groupView?: boolean
 } & SidebarProps
 
 export let SidebarResourcesRoot = styled.nav`
@@ -129,48 +102,6 @@ const NoMatchesFound = styled.li`
   color: ${Color.grayLightest};
 `
 
-const SidebarLabelSection = styled(Accordion)`
-  ${AccordionStyleResetMixin}
-
-  /* Set specific margins for sidebar */
-  &.MuiAccordion-root,
-  &.MuiAccordion-root.Mui-expanded {
-    margin: ${SizeUnit(1 / 3)} ${SizeUnit(1 / 2)};
-  }
-`
-
-const SidebarGroupSummary = styled(AccordionSummary)`
-  ${AccordionSummaryStyleResetMixin}
-  ${ResourceGroupSummaryMixin}
-
-  /* Set specific background and borders for sidebar */
-  .MuiAccordionSummary-content {
-    background-color: ${Color.gray40};
-    border: 1px solid ${Color.gray50};
-    border-radius: ${SizeUnit(1 / 8)};
-    font-size: ${FontSize.small};
-  }
-`
-
-export const SidebarGroupName = styled.span`
-  margin-right: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  width: 100%;
-`
-
-const SidebarGroupDetails = styled(AccordionDetails)`
-  ${AccordionDetailsStyleResetMixin}
-
-  &.MuiAccordionDetails-root {
-    ${SidebarItemRoot} {
-      margin-right: unset;
-    }
-  }
-`
-
-const GROUP_INFO_TOOLTIP_ID = "sidebar-groups-info"
-
 function onlyEnabledItems(items: SidebarItem[]): SidebarItem[] {
   return items.filter((item) => !sidebarItemIsDisabled(item))
 }
@@ -221,7 +152,6 @@ function StarredResourcesLink(props: {
 }
 
 export function SidebarListSection(props: SidebarSectionProps): JSX.Element {
-  const features = useFeatures()
   const sectionName = props.sectionName ? (
     <SidebarListSectionName>{props.sectionName}</SidebarListSectionName>
   ) : null
@@ -239,7 +169,6 @@ export function SidebarListSection(props: SidebarSectionProps): JSX.Element {
     )
   }
 
-  // TODO(nick): Figure out how to memoize filters effectively.
   const enabledItems = onlyEnabledItems(props.items)
   const disabledItems = onlyDisabledItems(props.items)
 
@@ -301,7 +230,6 @@ function SidebarListSectionItems(props: SidebarSectionProps) {
       {displayItems.map((item) => (
         <SidebarItemView
           key={"sidebarItem-" + item.name}
-          groupView={props.groupView}
           item={item}
           selected={props.selected === item.name}
           pathBuilder={props.pathBuilder}
@@ -309,127 +237,6 @@ function SidebarListSectionItems(props: SidebarSectionProps) {
         />
       ))}
       {showMoreItemsButton}
-    </>
-  )
-}
-
-function SidebarGroupListSection(props: { label: string } & SidebarProps) {
-  if (props.items.length === 0) {
-    return null
-  }
-
-  const formattedLabel =
-    props.label === UNLABELED_LABEL ? <em>{props.label}</em> : props.label
-  const labelNameId = `sidebarItem-${props.label}`
-
-  const { getGroup, toggleGroupExpanded } = useResourceGroups()
-  let { expanded } = getGroup(props.label)
-
-  let isSelected = props.items.some((item) => item.name == props.selected)
-
-  if (isSelected) {
-    // If an item in the group is selected, expand the group
-    // without writing it back to persistent state.
-    //
-    // This creates a nice interaction, where if you're keyboard-navigating
-    // through sidebar items, we expand the group you navigate into and expand
-    // it when you navigate out again.
-    expanded = true
-  }
-
-  const handleChange = (_e: ChangeEvent<{}>) => toggleGroupExpanded(props.label)
-
-  // TODO (lizz): Improve the accessibility interface for accordion feature by adding focus styles
-  // according to https://www.w3.org/TR/wai-aria-practices-1.1/examples/accordion/accordion.html
-  return (
-    <SidebarLabelSection expanded={expanded} onChange={handleChange}>
-      <SidebarGroupSummary id={labelNameId}>
-        <ResourceGroupSummaryIcon role="presentation" />
-        <SidebarGroupName>{formattedLabel}</SidebarGroupName>
-        <SidebarGroupStatusSummary
-          labelText={`Status summary for ${props.label} group`}
-          resources={props.items}
-        />
-      </SidebarGroupSummary>
-      <SidebarGroupDetails aria-labelledby={labelNameId}>
-        <SidebarListSection {...props} />
-      </SidebarGroupDetails>
-    </SidebarLabelSection>
-  )
-}
-
-function resourcesLabelView(
-  items: SidebarItem[]
-): GroupByLabelView<SidebarItem> {
-  const labelsToResources: { [key: string]: SidebarItem[] } = {}
-  const unlabeled: SidebarItem[] = []
-  const tiltfile: SidebarItem[] = []
-
-  items.forEach((item) => {
-    if (item.labels.length) {
-      item.labels.forEach((label) => {
-        if (!labelsToResources.hasOwnProperty(label)) {
-          labelsToResources[label] = []
-        }
-
-        labelsToResources[label].push(item)
-      })
-    } else if (item.isTiltfile) {
-      tiltfile.push(item)
-    } else {
-      unlabeled.push(item)
-    }
-  })
-
-  // Labels are always displayed in sorted order
-  const labels = orderLabels(Object.keys(labelsToResources))
-
-  return { labels, labelsToResources, tiltfile, unlabeled }
-}
-
-function SidebarGroupedByLabels(props: SidebarGroupedByProps) {
-  const { labels, labelsToResources, tiltfile, unlabeled } = resourcesLabelView(
-    props.items
-  )
-
-  // NOTE(nick): We need the visual order of the items to pass
-  // to the keyboard navigation component. The problem is that
-  // each section component does its own ordering. So we cheat
-  // here and replicate the logic for determining the order.
-  let totalOrder: SidebarItem[] = []
-  labels.map((label) => {
-    totalOrder.push(...enabledItemsFirst(labelsToResources[label]))
-  })
-  totalOrder.push(...enabledItemsFirst(unlabeled))
-  totalOrder.push(...enabledItemsFirst(tiltfile))
-
-  return (
-    <>
-      {labels.map((label) => (
-        <SidebarGroupListSection
-          {...props}
-          key={`sidebarItem-${label}`}
-          label={label}
-          items={labelsToResources[label]}
-        />
-      ))}
-      <SidebarGroupListSection
-        {...props}
-        label={UNLABELED_LABEL}
-        items={unlabeled}
-      />
-      <SidebarListSection
-        {...props}
-        sectionName={TILTFILE_LABEL}
-        items={tiltfile}
-        groupView={true}
-      />
-      <SidebarKeyboardShortcuts
-        selected={props.selected}
-        items={totalOrder}
-        onStartBuild={props.onStartBuild}
-        resourceView={props.resourceView}
-      />
     </>
   )
 }
@@ -479,8 +286,6 @@ export class SidebarResources extends React.Component<SidebarProps> {
     this.startBuildOnSelected = this.startBuildOnSelected.bind(this)
   }
 
-  static contextType = FeaturesContext
-
   startBuildOnSelected() {
     if (this.props.selected) {
       startBuild(this.props.selected)
@@ -493,9 +298,6 @@ export class SidebarResources extends React.Component<SidebarProps> {
       this.props.resourceListOptions
     )
 
-    // only say no matches if there were actually items that got filtered out
-    // otherwise, there might just be 0 resources because there are 0 resources
-    // (though technically there's probably always at least a Tiltfile resource)
     const resourceFilterApplied =
       this.props.resourceListOptions.resourceNameFilter.length > 0
     const sidebarName = resourceFilterApplied
@@ -507,30 +309,12 @@ export class SidebarResources extends React.Component<SidebarProps> {
         ? "isOverview"
         : ""
 
-    const labelsEnabled: boolean = this.context.isEnabled(Flag.Labels)
-    const resourcesHaveLabels = this.props.items.some(
-      (item) => item.labels.length > 0
-    )
-
-    // The label group tip is only displayed if labels are enabled but not used
-    const displayLabelGroupsTip = labelsEnabled && !resourcesHaveLabels
-    // The label group view does not display if a resource name filter is applied
-    const displayLabelGroups =
-      !resourceFilterApplied && labelsEnabled && resourcesHaveLabels
-
     return (
       <SidebarResourcesRoot
         aria-label="Resource logs"
         className={`Sidebar-resources ${isOverviewClass}`}
       >
-        {displayLabelGroupsTip && (
-          <ResourceGroupsInfoTip idForIcon={GROUP_INFO_TOOLTIP_ID} />
-        )}
-        <SidebarResourcesContent
-          aria-describedby={
-            displayLabelGroupsTip ? GROUP_INFO_TOOLTIP_ID : undefined
-          }
-        >
+        <SidebarResourcesContent>
           <OverviewSidebarOptions items={filteredItems} />
           <AllResourcesLink
             pathBuilder={this.props.pathBuilder}
@@ -540,29 +324,18 @@ export class SidebarResources extends React.Component<SidebarProps> {
             pathBuilder={this.props.pathBuilder}
             selected={this.props.selected}
           />
-          {displayLabelGroups ? (
-            <SidebarGroupedByLabels
-              {...this.props}
-              items={filteredItems}
-              onStartBuild={this.startBuildOnSelected}
-            />
-          ) : (
-            <SidebarListSection
-              {...this.props}
-              sectionName={sidebarName}
-              items={filteredItems}
-            />
-          )}
-        </SidebarResourcesContent>
-        {/* The label groups display handles the keyboard shortcuts separately. */}
-        {displayLabelGroups ? null : (
-          <SidebarKeyboardShortcuts
-            selected={this.props.selected}
-            items={enabledItemsFirst(filteredItems)}
-            onStartBuild={this.startBuildOnSelected}
-            resourceView={this.props.resourceView}
+          <SidebarListSection
+            {...this.props}
+            sectionName={sidebarName}
+            items={filteredItems}
           />
-        )}
+        </SidebarResourcesContent>
+        <SidebarKeyboardShortcuts
+          selected={this.props.selected}
+          items={enabledItemsFirst(filteredItems)}
+          onStartBuild={this.startBuildOnSelected}
+          resourceView={this.props.resourceView}
+        />
       </SidebarResourcesRoot>
     )
   }

@@ -13,7 +13,6 @@ import { accessorsForTesting, tiltfileKeyContext } from "./BrowserStorage"
 import Features, { FeaturesTestProvider, Flag } from "./feature"
 import LogStore from "./LogStore"
 import PathBuilder from "./PathBuilder"
-import { ResourceGroupsContextProvider } from "./ResourceGroupsContext"
 import {
   DEFAULT_OPTIONS,
   ResourceListOptions,
@@ -81,12 +80,10 @@ function customRender(
         >
           <tiltfileKeyContext.Provider value="test">
             <FeaturesTestProvider value={features}>
-              <StarredResourcesContextProvider>
-                <ResourceGroupsContextProvider>
-                  <ResourceListOptionsProvider>
-                    {children}
-                  </ResourceListOptionsProvider>
-                </ResourceGroupsContextProvider>
+          <StarredResourcesContextProvider>
+                <ResourceListOptionsProvider>
+                  {children}
+                </ResourceListOptionsProvider>
               </StarredResourcesContextProvider>
             </FeaturesTestProvider>
           </tiltfileKeyContext.Provider>
@@ -301,30 +298,6 @@ describe("SidebarResources", () => {
           expect(within(disabledItemsList).getByText("_1")).toBeInTheDocument()
         })
       })
-
-      describe("when there are groups and multiple groups have disabled resources", () => {
-        it("displays disabled resources within each group", () => {
-          const itemsWithLabels = createSidebarItems(10, true)
-          // Add disabled items in different label groups based on hardcoded data
-          itemsWithLabels[2].runtimeStatus = ResourceStatus.Disabled
-          itemsWithLabels[5].runtimeStatus = ResourceStatus.Disabled
-
-          rerender(
-            <SidebarResources
-              items={itemsWithLabels}
-              selected=""
-              resourceView={ResourceView.Log}
-              pathBuilder={pathBuilder}
-              resourceListOptions={{
-                ...DEFAULT_OPTIONS,
-                showDisabledResources: true,
-              }}
-            />
-          )
-
-          expect(screen.getAllByLabelText("Disabled resources")).toHaveLength(2)
-        })
-      })
     })
 
     describe("`showDisabledResources` is false", () => {
@@ -336,20 +309,6 @@ describe("SidebarResources", () => {
 
       it("does NOT display disabled resources list title", () => {
         expect(screen.queryByText("Disabled", { exact: true })).toBeNull()
-      })
-
-      describe("when there are groups and an entire group is disabled", () => {
-        it("does NOT display the group section", () => {
-          const items = createSidebarItems(5, true)
-          // Disable the resource that's in the label group with only one resource
-          items[3].runtimeStatus = ResourceStatus.Disabled
-
-          customRender({ items })
-
-          // The test data has one group with only disabled resources,
-          // so expect that it doesn't show up
-          expect(screen.queryByText("very_long_long_long_label")).toBeNull()
-        })
       })
     })
   })

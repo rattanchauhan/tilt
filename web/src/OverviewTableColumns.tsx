@@ -25,6 +25,7 @@ import { disabledResourceStyleMixin } from "./ResourceStatus"
 import { useStarredResources } from "./StarredResourcesContext"
 import {
   Color,
+  Font,
   FontSize,
   mixinResetButtonStyle,
   SizeUnit,
@@ -64,6 +65,7 @@ export type RowValues = {
   mode: TriggerMode
   buttons: ButtonSet
   selectable: boolean
+  labels: string[]
 }
 
 /**
@@ -175,6 +177,37 @@ const WidgetCell = styled.span`
     margin-top: ${SizeUnit(0.125)};
   }
 `
+
+let LabelBadgeList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${SizeUnit(1 / 6)};
+  max-width: ${SizeUnit(8)};
+`
+
+let LabelBadge = styled.span`
+  background-color: ${Color.gray50};
+  color: ${Color.grayLightest};
+  border-radius: 3px;
+  font-size: ${FontSize.smallest};
+  padding: 0 ${SizeUnit(0.2)};
+  line-height: 1.3;
+  white-space: nowrap;
+  font-family: ${Font.sansSerif};
+`
+
+function LabelBadges(props: { labels: string[] }) {
+  if (!props.labels || props.labels.length === 0) {
+    return null
+  }
+  return (
+    <LabelBadgeList>
+      {props.labels.map((label) => (
+        <LabelBadge key={label}>{label}</LabelBadge>
+      ))}
+    </LabelBadgeList>
+  )
+}
 
 /**
  * Table data helpers
@@ -540,6 +573,10 @@ export function TableWidgetsColumn({ row }: CellProps<RowValues>) {
   return <WidgetCell>{buttons}</WidgetCell>
 }
 
+export function TableLabelsColumn({ row }: CellProps<RowValues>) {
+  return <LabelBadges labels={row.original.labels} />
+}
+
 /**
  * Column tooltips
  */
@@ -664,6 +701,14 @@ export const COLUMNS: Column<RowValues>[] = [
     accessor: "podId",
     width: "auto",
     Cell: TablePodIDColumn,
+  },
+  {
+    Header: "Labels",
+    id: "labels",
+    accessor: "labels",
+    disableSortBy: true,
+    width: "auto",
+    Cell: TableLabelsColumn,
   },
   widgetsColumn,
   {

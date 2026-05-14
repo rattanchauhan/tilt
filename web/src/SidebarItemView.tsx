@@ -175,6 +175,43 @@ let SidebarItemNameTruncate = styled.span`
   ${mixinTruncateText}
 `
 
+// -- Label Badge Components --
+
+let LabelBadgeList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${SizeUnit(1 / 6)};
+  padding: 0 ${SizeUnit(0.25)} ${SizeUnit(0.15)} ${SizeUnit(0.25)};
+`
+
+let LabelBadge = styled.span`
+  background-color: ${Color.gray50};
+  color: ${Color.grayLightest};
+  border-radius: 3px;
+  font-size: ${FontSize.smallest};
+  padding: 1px ${SizeUnit(0.2)};
+  line-height: 1.2;
+  white-space: nowrap;
+  font-family: ${Font.sansSerif};
+
+  .isSelected & {
+    background-color: ${Color.gray70};
+  }
+`
+
+function LabelBadges(props: { labels: string[] }) {
+  if (!props.labels || props.labels.length === 0) {
+    return null
+  }
+  return (
+    <LabelBadgeList>
+      {props.labels.map((label) => (
+        <LabelBadge key={label}>{label}</LabelBadge>
+      ))}
+    </LabelBadgeList>
+  )
+}
+
 export function sidebarItemIsDisabled(item: SidebarItem) {
   // Both build and runtime status are disabled when a resource
   // is disabled, so just reference runtime status here
@@ -312,6 +349,7 @@ export function DisabledSidebarItemView(props: SidebarItemViewProps) {
       >
         {item.name}
       </DisabledSidebarItemBox>
+      <LabelBadges labels={item.labels} />
     </SidebarItemRoot>
   )
 }
@@ -380,6 +418,7 @@ export function EnabledSidebarItemView(props: SidebarItemViewProps) {
               <SidebarItemText>{buildStatusText(item)}</SidebarItemText>
             </SidebarItemBuildBox>
           </Tooltip>
+          <LabelBadges labels={item.labels} />
         </SidebarItemInnerBox>
       </SidebarItemBox>
     </SidebarItemRoot>
