@@ -177,6 +177,30 @@ let SidebarItemNameTruncate = styled.span`
 
 // -- Label Badge Components --
 
+const labelColorPalette: { bg: string; text: string }[] = [
+  { bg: "#ffffff", text: "#000000" },    // white bg, black text
+  { bg: "#fcb41e", text: "#000000" },    // yellow/orange bg, black text
+  { bg: "#03c7d3", text: "#000000" },    // teal bg, black text
+  { bg: "#20ba31", text: "#000000" },    // green bg, black text
+  { bg: "#f6685c", text: "#000000" },    // red bg, black text
+  { bg: "#6378ba", text: "#ffffff" },    // purple bg, white text
+  { bg: "#fdcf6f", text: "#000000" },    // light yellow bg, black text
+  { bg: "#CCDADE", text: "#000000" },    // light gray bg, black text
+]
+
+function hashString(str: string): number {
+  let hash = 0
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash) + str.charCodeAt(i)
+    hash |= 0
+  }
+  return Math.abs(hash)
+}
+
+function badgeColors(label: string): { bg: string; text: string } {
+  return labelColorPalette[hashString(label) % labelColorPalette.length]
+}
+
 let LabelBadgeList = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -185,18 +209,12 @@ let LabelBadgeList = styled.div`
 `
 
 let LabelBadge = styled.span`
-  background-color: ${Color.gray50};
-  color: ${Color.grayLightest};
   border-radius: 3px;
   font-size: ${FontSize.smallest};
   padding: 1px ${SizeUnit(0.2)};
   line-height: 1.2;
   white-space: nowrap;
   font-family: ${Font.sansSerif};
-
-  .isSelected & {
-    background-color: ${Color.gray70};
-  }
 `
 
 function LabelBadges(props: { labels: string[] }) {
@@ -205,9 +223,17 @@ function LabelBadges(props: { labels: string[] }) {
   }
   return (
     <LabelBadgeList>
-      {props.labels.map((label) => (
-        <LabelBadge key={label}>{label}</LabelBadge>
-      ))}
+      {props.labels.map((label) => {
+        const colors = badgeColors(label)
+        return (
+          <LabelBadge
+            key={label}
+            style={{ backgroundColor: colors.bg, color: colors.text }}
+          >
+            {label}
+          </LabelBadge>
+        )
+      })}
     </LabelBadgeList>
   )
 }
